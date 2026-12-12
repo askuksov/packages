@@ -30,9 +30,11 @@ BUNDLE_DIR="${1:?usage: sign-rpm-repo.sh <bundle-dir>}"
 # differ in which file they read (~/.rpmmacros vs ~/.config/rpm/macros).
 [ "$(rpm --eval '%{_gpg_name}')" != '%{_gpg_name}' ] || fail "rpm has no %_gpg_name configured"
 
-# Lower-case fingerprint, to prove the signature that lands is ours.
-FPR=$(gpg --fingerprint --with-colons -- "$KEY" | awk -F: '/^fpr:/{print tolower($10); exit}')
-[ -n "$FPR" ] || fail "cannot resolve a fingerprint for $KEY"
+# Lower-case fingerprints of the key and all its subkeys, to prove the
+# signature that lands is ours: gpg signs with a signing subkey when the key
+# has one, and then the subkey's id is what rpm reports.
+FPRS=$(gpg --fingerprint --with-colons -- "$KEY" | awk -F: '/^fpr:/{print tolower($10)}')
+[ -n "$FPRS" ] || fail "cannot resolve a fingerprint for $KEY"
 
 [ -d "$BUNDLE_DIR" ] || fail "no such directory $BUNDLE_DIR"
 
@@ -62,9 +64,12 @@ while IFS= read -r -d '' f; do
   esac
   # In the NOKEY state rpm prints a truncated key id (8 hex on rpm 4.18,
   # 16 on rpm 6); all forms are the tail of the fingerprint.
-  case "$out" in
-    *"$FPR"*|*"${FPR: -16}"*|*"${FPR: -8}"*) ;;
-    *) echo "$out"; fail "$f is not signed by $FPR" ;;
-  esac
+  ours=false
+  for fp in $FPRS; do
+    case "$out" in
+      *"$fp"*|*"${fp: -16}"*|*"${fp: -8}"*) ours=true; break ;;
+    esac
+  done
+  "$ours" || { echo "$out"; fail "$f is not signed by $KEY or one of its subkeys"; }
   echo "signed $f"
 done < <(find "$BUNDLE_DIR" -name '*.rpm' -print0)

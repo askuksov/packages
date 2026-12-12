@@ -15,6 +15,8 @@ SOURCES="${1:?usage: fetch-releases.sh <sources.txt> <keys-dir> <out-dir>}"
 KEYS="${2:?usage: fetch-releases.sh <sources.txt> <keys-dir> <out-dir>}"
 OUT="${3:?usage: fetch-releases.sh <sources.txt> <keys-dir> <out-dir>}"
 
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
 [ -f "$SOURCES" ] || fail "no such file $SOURCES"
@@ -46,15 +48,15 @@ while IFS= read -r line || [ -n "$line" ]; do
   [ -f "$dir/SHA256SUMS" ] && [ -f "$dir/SHA256SUMS.asc" ] ||
     fail "$repo $tag: release has no SHA256SUMS and SHA256SUMS.asc"
 
-  # Verify against a keyring holding ONLY the pinned key, then demand that the
-  # good signature names that primary key: a valid signature from some other
-  # key must not count.
+  # Verify against a keyring holding ONLY the pinned key, and demand a good
+  # signature that names that primary key: a valid signature from some other
+  # key must not count, nor one from the pinned key once it has expired or
+  # been revoked. An expired key fails every release it signed until its new
+  # expiry date is published in keys/release.
   ring="$dir/.keyring.gpg"
   gpg --dearmor <"$keyfile" >"$ring"
-  status=$(gpgv --status-fd 1 --keyring "$ring" "$dir/SHA256SUMS.asc" "$dir/SHA256SUMS" 2>/dev/null) ||
-    fail "$repo $tag: SHA256SUMS.asc does not verify with $fpr"
-  awk -v f="$fpr" '$2 == "VALIDSIG" && $NF == f { ok = 1 } END { exit !ok }' <<<"$status" ||
-    fail "$repo $tag: SHA256SUMS is not signed by $fpr"
+  bash "$HERE/verify-sig.sh" "$ring" "$fpr" "$dir/SHA256SUMS.asc" "$dir/SHA256SUMS" ||
+    fail "$repo $tag: SHA256SUMS.asc has no good signature from $fpr (expired and revoked keys are refused)"
   rm -f "$ring"
 
   # Every package must be listed: --ignore-missing alone would pass a file

@@ -23,7 +23,8 @@ rpm --import /repo/kuksov-archive-keyring.asc
 # gtk3, webkit2gtk4.1 and glibc >= 2.39, and with '*' disabled nothing can
 # provide them, so the resolve fails before any signature is ever checked.
 # This went unnoticed because the test had only ever run against
-# make-fixture.sh's rpm, which declares no dependencies at all. The allowed
+# make-fixture.sh's rpm, which requires only glibc >= 2.39: the fedora:40 image
+# already has that installed, so the resolve passes with '*' disabled. The allowed
 # repos are named explicitly rather than dropping the flag, so a third-party
 # repo cannot slip into the resolve; 'kokos' is in none of them, so the
 # package itself still comes from ours.

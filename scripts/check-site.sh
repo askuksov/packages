@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Last gate before deploy: verifies the built site the way a client will,
-# using only the public key the site itself publishes.
+# using only the public key the site itself publishes. Unlike plain gpgv, an
+# expired or revoked key fails here, as it would for apt and dnf.
 set -euo pipefail
+
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 SITE="${1:?usage: check-site.sh <site-dir>}"
 SITE=$(cd "$SITE" && pwd)
@@ -17,15 +20,15 @@ for f in "$KEYRING" "$SITE/kuksov-archive-keyring.asc" "$SITE/rpm/kuksov.repo" \
   [ -f "$f" ] || fail "$f missing"
 done
 
-gpgv --keyring "$KEYRING" "$DIST/Release.gpg" "$DIST/Release" 2>/dev/null ||
+bash "$HERE/verify-sig.sh" "$KEYRING" any "$DIST/Release.gpg" "$DIST/Release" ||
   fail "Release.gpg does not verify against Release with the published key"
 
 # A clearsigned InRelease stays a valid signature after Release changes under
 # it. Only comparing its signed text with the current Release catches that.
-gpgv --keyring "$KEYRING" -o - "$DIST/InRelease" 2>/dev/null | cmp -s - "$DIST/Release" ||
+bash "$HERE/verify-sig.sh" "$KEYRING" any -o - "$DIST/InRelease" | cmp -s - "$DIST/Release" ||
   fail "InRelease does not verify, or does not match Release"
 
-gpgv --keyring "$KEYRING" "$MD.asc" "$MD" 2>/dev/null ||
+bash "$HERE/verify-sig.sh" "$KEYRING" any "$MD.asc" "$MD" ||
   fail "repomd.xml.asc does not verify against repomd.xml with the published key"
 
 # GitHub Pages refuses a site over 1 GB. Fail here, with a clear message,
