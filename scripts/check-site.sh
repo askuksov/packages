@@ -15,7 +15,7 @@ KEYRING="$SITE/kuksov-archive-keyring.gpg"
 DIST="$SITE/deb/dists/stable"
 MD="$SITE/rpm/stable/x86_64/repodata/repomd.xml"
 
-for f in "$KEYRING" "$SITE/kuksov-archive-keyring.asc" "$SITE/rpm/kuksov.repo" \
+for f in "$KEYRING" "$SITE/kuksov-archive-keyring.asc" "$SITE/rpm/kuksov.repo" "$SITE/robots.txt" \
   "$DIST/Release" "$DIST/Release.gpg" "$DIST/InRelease" "$MD" "$MD.asc"; do
   [ -f "$f" ] || fail "$f missing"
 done

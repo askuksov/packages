@@ -1,0 +1,4 @@
+# The landing page is for people; /deb and /rpm are for apt and dnf only.
+User-agent: *
+Disallow: /deb
+Disallow: /rpm
