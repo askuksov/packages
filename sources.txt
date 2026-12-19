@@ -12,5 +12,5 @@
 #
 # The fingerprint must have its public key in keys/release/<fingerprint>.asc.
 
-askuksov/kokos-app v0.3.0 A1764F50744172E0AECD1BB733B58CD5DEE4EF2B kokos
 askuksov/kokos-app v0.4.0 A1764F50744172E0AECD1BB733B58CD5DEE4EF2B kokos
+askuksov/kokos-app v0.5.0 A1764F50744172E0AECD1BB733B58CD5DEE4EF2B kokos
